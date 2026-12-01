@@ -1,0 +1,11 @@
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  publicDir: false,
+  build: {
+    target: 'es2022',
+    outDir: 'public/diagram',
+    lib: { entry: 'src/diagram.ts', name: 'FolioDiagram', formats: ['iife'], fileName: () => 'render.js' },
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
+})

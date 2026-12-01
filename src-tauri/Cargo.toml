@@ -1,0 +1,32 @@
+[package]
+name = "inkdrop-alternative"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Folio, una biblioteca local de notas Markdown"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow = "1"
+blake3 = "1"
+cap-std = "3"
+chrono = { version = "0.4", features = ["serde"] }
+fs2 = "0.4"
+open = "5"
+url = "2"
+rfd = "0.15"
+rusqlite = { version = "0.35", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+tauri = { version = "2", features = [] }
+tempfile = "3"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

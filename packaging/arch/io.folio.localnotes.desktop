@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Folio
+Comment=Biblioteca local de notas Markdown
+Exec=inkdrop-alternative
+Icon=io.folio.localnotes
+Terminal=false
+Categories=Office;TextEditor;
+StartupNotify=true
+StartupWMClass=inkdrop-alternative

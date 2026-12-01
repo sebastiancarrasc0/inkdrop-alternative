@@ -1,0 +1,51 @@
+import { memo, useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react'
+import Markdown, { type Components } from 'react-markdown'
+import gfm from 'remark-gfm'
+import math from 'remark-math'
+import katex from 'rehype-katex'
+import highlight from 'rehype-highlight'
+import 'katex/dist/katex.min.css'
+import { command } from './api'
+
+function Diagram({ source }: { source: string }) {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [height, setHeight] = useState(100)
+  const send = () => frame.current?.contentWindow?.postMessage({ diagram: source }, '*')
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow) return
+      if (event.data?.ready) send()
+      if (Number.isFinite(event.data?.height)) setHeight(Math.max(40, Math.min(1600, event.data.height)))
+    }
+    window.addEventListener('message', receive)
+    send()
+    return () => window.removeEventListener('message', receive)
+  }, [source])
+  return <iframe ref={frame} sandbox="allow-scripts" src="./diagram.html" onLoad={send}
+    title="Diagrama Mermaid" className="diagram" style={{height}} />
+}
+function safeUrl(value: string) { return /^(https?:\/\/|mailto:)/i.test(value) ? value : '' }
+const components: Components = {
+  a({ href, children }) {
+    return href ? <a href={href} onClick={e => {
+      e.preventDefault()
+      void command('openLink', { url: href }).catch(e => window.dispatchEvent(new CustomEvent('folio-error', { detail: String(e) })))
+    }}>{children}</a> : <span>{children}</span>
+  },
+  img({ alt }) { return <span className="image-alt">{alt || 'Imagen'}</span> },
+  pre({ node, children }) {
+    const code = node?.children[0]
+    if (code?.type === 'element' && code.tagName === 'code' && Array.isArray(code.properties.className)
+      && code.properties.className.includes('language-mermaid')) {
+      return <Diagram source={code.children.map(c => c.type === 'text' ? c.value : '').join('')} />
+    }
+    return <pre>{children as ReactNode}</pre>
+  },
+}
+export const Preview = memo(function Preview({ body }: { body: string }) {
+  const deferred = useDeferredValue(body)
+  return <article className="preview" aria-label="Vista previa" tabIndex={0}>
+    <Markdown skipHtml remarkPlugins={[gfm, math]} rehypePlugins={[[katex, { trust: false, strict: 'warn', throwOnError: false }], [highlight, { plainText: ['mermaid'] }]]}
+      urlTransform={safeUrl} components={components}>{deferred}</Markdown>
+  </article>
+})
