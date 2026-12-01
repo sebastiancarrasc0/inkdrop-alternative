@@ -1,6 +1,6 @@
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
-import { insertLink, toggleBold, toggleTaskList } from './markdown'
+import { insertLink, toggleBold, toggleTaskAtIndex, toggleTaskList } from './markdown'
 
 function run(state: EditorState, command: typeof toggleBold) {
   let next = state
@@ -66,5 +66,23 @@ describe('comandos de formato Markdown', () => {
     const result = run(readonly, toggleBold)
     expect(result.handled).toBe(false)
     expect(result.state.doc.toString()).toBe('en papelera')
+  })
+
+  it('conmuta casillas de tarea por índice ignorando bloques cercados y solo lectura', () => {
+    const doc = ['- [ ] primera', '```', '- [ ] ignorada', '```', '- [X] segunda'].join('\n')
+    const state = EditorState.create({ doc })
+
+    const checkedFirst = run(state, toggleTaskAtIndex(0))
+    expect(checkedFirst.handled).toBe(true)
+    expect(checkedFirst.state.doc.toString()).toContain('- [x] primera')
+
+    const uncheckedSecond = run(checkedFirst.state, toggleTaskAtIndex(1))
+    expect(uncheckedSecond.handled).toBe(true)
+    expect(uncheckedSecond.state.doc.toString()).toContain('- [ ] segunda')
+
+    expect(run(uncheckedSecond.state, toggleTaskAtIndex(99)).handled).toBe(false)
+
+    const readonly = EditorState.create({ doc, extensions: [EditorState.readOnly.of(true)] })
+    expect(run(readonly, toggleTaskAtIndex(0)).handled).toBe(false)
   })
 })

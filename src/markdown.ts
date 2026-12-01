@@ -1,5 +1,6 @@
 import { EditorSelection, type StateCommand } from '@codemirror/state'
 import type { KeyBinding } from '@codemirror/view'
+import { extractTasks } from './outline'
 
 export function toggleWrap(marker: string): StateCommand {
   return ({ state, dispatch }) => {
@@ -117,6 +118,18 @@ export const toggleStrike = toggleWrap('~~')
 export const toggleHeading = toggleLinePrefix('## ')
 export const toggleQuote = toggleLinePrefix('> ')
 export const toggleTaskList = toggleLinePrefix('- [ ] ')
+
+export function toggleTaskAtIndex(index: number): StateCommand {
+  return ({ state, dispatch }) => {
+    if (state.readOnly) return false
+    const task = extractTasks(state.doc.toString())[index]
+    if (!task) return false
+    dispatch(state.update({
+      changes: { from: task.markOffset, to: task.markOffset + 1, insert: task.checked ? ' ' : 'x' },
+    }))
+    return true
+  }
+}
 
 export const markdownKeymap: readonly KeyBinding[] = [
   { key: 'Mod-b', run: toggleBold },
