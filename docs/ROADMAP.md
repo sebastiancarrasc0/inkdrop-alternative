@@ -9,7 +9,7 @@ Referencias relacionadas: [Requisitos](REQUIREMENTS.md) · [Arquitectura](ARCHIT
 ### Fase 0 — Repositorio y documentación (`R0`)
 
 - **Objetivo**: estructura base del proyecto, licencia MIT y los siete documentos de proyecto (`README.md`, `AGENTS.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/DECISIONS.md`, `docs/ROADMAP.md`).
-- **Estado**: documentación local completa tras crear `docs/ROADMAP.md`; **pendiente** inicializar el repositorio Git local, crear el remoto público `inkdrop-alternative` e inspeccionar visibilidad, licencia y árbol remoto.
+- El 1 de diciembre de 2026 se verificaron en GitHub la visibilidad pública, la licencia MIT y los siete documentos de proyecto del commit `543e80a` en `main`. [Repositorio público](https://github.com/sebastiancarrasc0/inkdrop-alternative)
 
 ### Fase 1 — Biblioteca canónica, índice FTS5 y recuperación (`R2`, `R3`, `R4`, `R5`, `R6`, `R9`)
 
@@ -40,7 +40,7 @@ Referencias relacionadas: [Requisitos](REQUIREMENTS.md) · [Arquitectura](ARCHIT
 
 | ID | Cobertura automatizada preparada | Aceptación manual / entorno pendiente |
 | --- | --- | --- |
-| `R0` | — | Verificar visibilidad pública, licencia MIT y árbol del commit remoto en `inkdrop-alternative`. |
+| `R0` | Visibilidad pública, licencia MIT y documentos confirmados con `gh api` en el commit `543e80a`. | — |
 | `R1` | — | En Hyprland/Omarchy: escribir «pingüino, canción, ¿qué tal?», pegar texto multilínea, alternar paneles con `F6`/`Mayús+F6` y mover ventana entre escalas. |
 | `R2` | `src/draft.test.ts` (espera de 500 ms, serialización al navegar/cerrar); `tests::rebuild_recovers_empty_books_hierarchy_tags_trash_and_search` (duplicado con otro UUID). | Navegar y cerrar inmediatamente tras editar en la app real; reabrir y comparar título, cuerpo y etiquetas. |
 | `R3` | `src/draft.test.ts` (error de guardado, descarte de aviso, reintento y continuación sobre copia de conflicto); `tests::external_edit_preserves_original_and_local_draft`, `tests::interrupted_exchange_recovers_draft_once`, `tests::edit_between_read_and_exchange_retains_displaced_contents` (Linux), `tests::file_failure_leaves_note_intact_and_index_failure_rebuilds`, `tests::failed_replace_cleans_up_exchange_record` (no-Linux). | Simular disco no escribible, interrumpir un reemplazo en Linux y editar la misma nota desde otro proceso en sesión real. |
