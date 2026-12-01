@@ -24,4 +24,14 @@ describe('vista previa sin conexión', () => {
     expect(html).not.toContain('<script')
     expect(html).not.toContain('file:///')
   })
+  it('habilita casillas interactivas solo cuando no es solo lectura y etiqueta encabezados', () => {
+    const interactive = renderToStaticMarkup(<Preview body={fixture} readOnly={false} onToggleTask={() => {}}/>)
+    expect(interactive).toContain('aria-label="Marcar tarea como pendiente"')
+    expect(interactive).toContain('aria-label="Marcar tarea como completada"')
+    expect(interactive).toContain('data-heading-index="0"')
+    expect(interactive).not.toContain('disabled=""')
+
+    const readonly = renderToStaticMarkup(<Preview body={fixture} readOnly={true} onToggleTask={() => {}}/>)
+    expect(readonly).toContain('disabled=""')
+  })
 })

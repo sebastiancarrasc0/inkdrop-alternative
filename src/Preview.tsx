@@ -25,7 +25,7 @@ function Diagram({ source }: { source: string }) {
     title="Diagrama Mermaid" className="diagram" style={{height}} />
 }
 function safeUrl(value: string) { return /^(https?:\/\/|mailto:)/i.test(value) ? value : '' }
-const components: Components = {
+const baseComponents: Components = {
   a({ href, children }) {
     return href ? <a href={href} onClick={e => {
       e.preventDefault()
@@ -42,8 +42,40 @@ const components: Components = {
     return <pre>{children as ReactNode}</pre>
   },
 }
-export const Preview = memo(function Preview({ body }: { body: string }) {
+export const Preview = memo(function Preview({
+  body,
+  readOnly = true,
+  onToggleTask,
+}: {
+  body: string
+  readOnly?: boolean
+  onToggleTask?: (index: number) => void
+}) {
   const deferred = useDeferredValue(body)
+  let taskIndex = 0
+  let headingIndex = 0
+  const components: Components = {
+    ...baseComponents,
+    input(props) {
+      if (props.type !== 'checkbox') return <input type={props.type} checked={props.checked} disabled={props.disabled} readOnly={props.readOnly} />
+      const index = taskIndex++
+      return (
+        <input
+          type="checkbox"
+          checked={Boolean(props.checked)}
+          disabled={readOnly || !onToggleTask}
+          aria-label={props.checked ? 'Marcar tarea como pendiente' : 'Marcar tarea como completada'}
+          onChange={() => onToggleTask?.(index)}
+        />
+      )
+    },
+    h1: ({ children }) => <h1 data-heading-index={headingIndex++}>{children}</h1>,
+    h2: ({ children }) => <h2 data-heading-index={headingIndex++}>{children}</h2>,
+    h3: ({ children }) => <h3 data-heading-index={headingIndex++}>{children}</h3>,
+    h4: ({ children }) => <h4 data-heading-index={headingIndex++}>{children}</h4>,
+    h5: ({ children }) => <h5 data-heading-index={headingIndex++}>{children}</h5>,
+    h6: ({ children }) => <h6 data-heading-index={headingIndex++}>{children}</h6>,
+  }
   return <article className="preview" aria-label="Vista previa" tabIndex={0}>
     <Markdown skipHtml remarkPlugins={[gfm, math]} rehypePlugins={[[katex, { trust: false, strict: 'warn', throwOnError: false }], [highlight, { plainText: ['mermaid'] }]]}
       urlTransform={safeUrl} components={components}>{deferred}</Markdown>

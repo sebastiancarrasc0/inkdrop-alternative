@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { StateCommand } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { ArchiveRestore, Bold, BookMarked, BookOpen, Check, ChevronRight, ClipboardCopy, Code, Columns2, Copy, Download,
-  FilePenLine, FileText, Folder, FolderPlus, Hash, Heading2, Italic, Layers2, Link2, List, ListChecks, Maximize2, Minimize2, MoreHorizontal, PanelLeft,
+  FilePenLine, FileText, Folder, FolderPlus, Hash, Heading2, Italic, Layers2, Link2, List, ListChecks, ListTree, Maximize2, Minimize2, MoreHorizontal, PanelLeft,
   Pencil, Plus, Quote, Search, Settings2, Strikethrough, Trash2, Upload, X } from 'lucide-react'
 import '@fontsource/dm-sans/latin-400.css'
 import '@fontsource/dm-sans/latin-600.css'
@@ -12,7 +12,8 @@ import { Editor } from './Editor'
 import { Preview } from './Preview'
 import { BookTree, Divider, IconButton, NoteList } from './Panels'
 import { inbox, scopeKey, type Mode } from './api'
-import { insertLink, toggleBold, toggleHeading, toggleInlineCode, toggleItalic, toggleQuote, toggleStrike, toggleTaskList } from './markdown'
+import { insertLink, toggleBold, toggleHeading, toggleInlineCode, toggleItalic, toggleQuote, toggleStrike, toggleTaskAtIndex, toggleTaskList } from './markdown'
+import { extractHeadings, type Heading } from './outline'
 import { usePrefs } from './preferences'
 import { useWorkspace } from './workspace'
 import './style.css'
@@ -37,6 +38,7 @@ function App() {
   const p = usePrefs()
   const doc = w.draft.note
   const [modal,setModal] = useState<'book'|'manage-book'|'settings'|'actions'|'confirm-purge'|'confirm-empty-trash'|null>(null)
+  const [showOutline,setShowOutline] = useState(false)
   const [bookName,setBookName] = useState('')
   const [bookParent,setBookParent] = useState('')
   const editor = useRef<EditorView|null>(null)
@@ -47,6 +49,21 @@ function App() {
     else { savedPanels.current = { showSidebar: p.showSidebar, showList: p.showList }; p.layout({ showSidebar: false, showList: false }) }
   }
   const runFormat = (cmd: StateCommand) => { const view = editor.current; if (!view) return; cmd(view); view.focus() }
+  const toggleTask = useCallback((index: number) => {
+    const view = editor.current
+    if (!view) return
+    toggleTaskAtIndex(index)(view)
+  }, [])
+  const headings = doc ? extractHeadings(doc.body) : []
+  const jumpToHeading = (heading: Heading, index: number) => {
+    if (p.mode !== 'preview' && editor.current) {
+      editor.current.dispatch({ selection: { anchor: heading.offset }, scrollIntoView: true })
+      editor.current.focus()
+    }
+    if (p.mode !== 'editor') {
+      document.querySelector(`.preview [data-heading-index="${index}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
   const catalogBook = (id:string) => w.catalog.books.find(b=>b.id===id)?.name ?? 'Inbox'
   const scope = w.scope
   const currentBook = scope.kind==='notebook' ? w.catalog.books.find(b=>b.id===scope.value) ?? null : null
@@ -113,6 +130,7 @@ function App() {
         <Divider label="Ancho de lista" width={p.list} min={205} max={460} set={list=>p.layout({list})}/></>}
       <main data-pane="document"><div className="document-bar"><div className="breadcrumb"><Folder/><span>{doc?catalogBook(doc.notebook):section}</span>{doc&&<><ChevronRight/><FileText/></>}</div>
         <div className="mode-group" aria-label="Modo de vista">{modes.map(m=><button key={m.id} title={m.label} aria-pressed={p.mode===m.id} className={p.mode===m.id?'chosen':''} onClick={()=>p.layout({mode:m.id})}>{m.icon}<span>{m.label}</span></button>)}</div>
+        <IconButton label="Esquema de encabezados" active={showOutline} disabled={!doc} onClick={()=>setShowOutline(v=>!v)}><ListTree/></IconButton>
         <IconButton label="Acciones de nota" disabled={!doc} onClick={()=>setModal('actions')}><MoreHorizontal/></IconButton></div>
         {doc?<><section className="note-meta" inert={w.busy}><input className="title" aria-label="Título de la nota" value={doc.title} readOnly={doc.deleted!==null} onChange={e=>w.draft.edit({title:e.target.value})}/>
           <Tags key={w.epoch} tags={doc.tags} disabled={doc.deleted!==null} change={tags=>w.draft.edit({tags})}/></section>
@@ -131,7 +149,14 @@ function App() {
               <IconButton label="Enlace (Ctrl Mayús K)" disabled={doc.deleted!==null} onClick={()=>runFormat(insertLink)}><Link2/></IconButton>
             </div></div>
             <Editor key={w.epoch} initial={doc.body} readOnly={doc.deleted!==null} onChange={body=>w.draft.edit({body})} onView={view=>{editor.current=view}}/></section>
-            {p.mode!=='editor'&&<section className="rendered"><div className="pane-caption"><BookOpen/>Vista previa</div><Preview body={doc.body}/></section>}</div>
+            {p.mode!=='editor'&&<section className="rendered"><div className="pane-caption"><BookOpen/>Vista previa</div><Preview body={doc.body} readOnly={doc.deleted!==null} onToggleTask={toggleTask}/></section>}
+            {showOutline&&<aside className="outline-pane" aria-label="Esquema de encabezados">
+              <div className="pane-caption"><span>Esquema</span><IconButton label="Cerrar esquema" onClick={()=>setShowOutline(false)}><X/></IconButton></div>
+              {headings.length
+                ? <nav className="outline-list">{headings.map((h,i)=><button key={`${h.line}-${h.offset}`} type="button" className="outline-item"
+                    style={{paddingLeft:12+(h.level-1)*12}} onClick={()=>jumpToHeading(h,i)}>{h.text}</button>)}</nav>
+                : <p className="muted outline-empty">Sin encabezados</p>}
+            </aside>}</div>
           <footer className="status"><span className={'save-status '+w.draft.state}><Check/>{status}</span><span>{doc.body.trim()?doc.body.trim().split(/\s+/).length:0} palabras · {doc.body.length} caracteres</span></footer></>
           :<div className="empty-document"><div className="empty-mark"><BookMarked/></div><h2>{w.busy?'Abriendo biblioteca…':w.query?'Sin resultados':scope.kind==='trash'?'Papelera vacía':'Una página en blanco'}</h2>
           {!w.busy&&<button className="primary" onClick={()=>w.query?w.search(''):void w.newNote()}>{w.query?<Search/>:<Plus/>}{w.query?'Limpiar búsqueda':'Crear una nota'}</button>}</div>}
